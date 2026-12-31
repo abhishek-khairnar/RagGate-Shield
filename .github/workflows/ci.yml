@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package and dev dependencies
+        run: python -m pip install --upgrade pip && pip install -e ".[dev]"
+      - name: Compile check and lint
+        run: |
+          python -m compileall -q src tests
+          ruff check src tests
+      - name: Run pytest suite
+        run: pytest -v
+      - name: Run deterministic benchmark and verify hash-chained JSONL log
+        run: |
+          raggate bench --output-dir artifacts
+          raggate verify-log --jsonl artifacts/benchmark_events.jsonl
+      - name: Upload benchmark artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-artifacts
+          path: artifacts/

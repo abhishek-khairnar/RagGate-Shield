@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RagGate-Shield v0.3.0 — Editorial Security Console</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="console-shell" id="app-shell">
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Left Sidebar (220px desktop, drawer < 960px) -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="brand-header">
+        <div class="brand-row">
+          <svg class="brand-mark" viewBox="0 0 28 28" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2.5L4.5 6.2v7.6c0 5.4 3.8 9.6 9.5 11.7 5.7-2.1 9.5-6.3 9.5-11.7V6.2L14 2.5z"/>
+            <line x1="10.2" y1="9.6" x2="10.2" y2="18.2"/>
+            <line x1="17.8" y1="9.6" x2="17.8" y2="18.2"/>
+            <line x1="8.2" y1="12.2" x2="19.8" y2="12.2"/>
+            <line x1="14" y1="12.2" x2="14" y2="19.2"/>
+          </svg>
+          <span class="brand-wordmark">RagGate-Shield</span>
+        </div>
+        <div class="brand-meta">
+          <span class="ver-tag mono">v0.3.0</span>
+          <span class="brand-sep">&middot;</span>
+          <span class="brand-sub">Security Gateway</span>
+        </div>
+        <button class="icon-btn mobile-close" id="sidebar-close-btn" type="button" aria-label="Close navigation">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="nav-label">Console</div>
+      <nav class="side-nav" role="tablist" aria-label="Console views">
+        <button class="nav-item active" data-tab="overview" role="tab" aria-selected="true" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-tab="drift" role="tab" aria-selected="false" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+          <span>Index Drift Diffs</span>
+        </button>
+        <button class="nav-item" data-tab="traces" role="tab" aria-selected="false" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>Blocked Calls &amp; Traces</span>
+        </button>
+        <button class="nav-item" data-tab="approvals" role="tab" aria-selected="false" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          <span>Approval Queue</span>
+          <span id="pending-tab-badge" class="nav-count hidden">0</span>
+        </button>
+        <button class="nav-item" data-tab="integrity" role="tab" aria-selected="false" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6l8-3z"/><path d="M9 12h6"/></svg>
+          <span>Audit Integrity &amp; Metrics</span>
+        </button>
+        <button class="nav-item" data-tab="sandbox" role="tab" aria-selected="false" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span>Live Sandbox</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="footer-label">Connection</div>
+        <div id="connection-badge" class="footer-status">
+          <span class="status-dot"></span>
+          <span id="connection-text">Loading…</span>
+        </div>
+        <div class="footer-meta mono" id="env-summary">—</div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn hamburger" id="menu-btn" type="button" aria-label="Open navigation">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <div>
+            <h1 id="view-title">Overview</h1>
+            <p id="view-subtitle">Pre-execution RAG index integrity, taint enforcement &amp; loop protection</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="theme-toggle-btn" class="btn btn-outline btn-pill" type="button" aria-label="Toggle light or dark theme">
+            <svg id="theme-icon-sun" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            <svg id="theme-icon-moon" class="hidden" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+            <span id="theme-toggle-label">Dark</span>
+          </button>
+          <input id="api-key-input" class="key-input" type="password" placeholder="Optional X-RagGate-Key" autocomplete="off" />
+          <label class="btn btn-outline btn-pill file-btn">
+            Load JSON
+            <input id="report-file-input" type="file" accept="application/json,.json" hidden />
+          </label>
+          <button id="refresh-btn" class="btn btn-solid btn-pill" type="button">Refresh</button>
+        </div>
+      </header>
+
+      <div id="banner" class="banner hidden" role="alert"></div>
+
+      <main class="workspace">
+        <!-- ================= OVERVIEW (BENTO) ================= -->
+        <section id="tab-overview" class="tab-panel active">
+          <!-- Hero Row: Featured coral-tinted card + 3 crisp metric cards -->
+          <div class="hero-grid" id="kpi-grid"></div>
+
+          <!-- Secondary Strip: 4-tile compact status strip -->
+          <div class="strip-4" id="summary-strip"></div>
+
+          <!-- Asymmetric Chart Row: Donut (narrower) + Latency & Score Profile (wider) -->
+          <div class="chart-bento">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Decision Breakdown</h2>
+                  <p class="panel-sub" id="generated-at">—</p>
+                </div>
+                <span class="tag mono" id="donut-count-label">—</span>
+              </div>
+              <div id="decision-donut-panel" class="donut-panel"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Latency &amp; Score Profile</h2>
+                  <p class="panel-sub">Log-scaled bars with exact measured p50 / p95 / p99 ms</p>
+                </div>
+                <span class="tag accent mono" id="cold-start-badge">Cold: —</span>
+              </div>
+              <div id="latency-chart" class="latency-list"></div>
+              <div id="score-meters" class="score-meters"></div>
+            </div>
+          </div>
+
+          <!-- Bottom Split: Scenario Matrix + Audit Integrity & /metrics Drawer -->
+          <div class="grid-split">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Scenario Matrix</h2>
+                  <p class="panel-sub">Deterministic fixture suite verification</p>
+                </div>
+                <span class="tag mono" id="overall-badge">—</span>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Scenario</th>
+                      <th>Status</th>
+                      <th class="num">p50 (ms)</th>
+                      <th class="num">p95 (ms)</th>
+                      <th class="num">p99 (ms)</th>
+                      <th class="num">n</th>
+                    </tr>
+                  </thead>
+                  <tbody id="scenarios-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Audit Integrity &amp; Hash Chain</h2>
+                  <p class="panel-sub">SHA-256 verification &amp; live metrics preview</p>
+                </div>
+                <span class="tag mono" id="overview-integrity-badge">—</span>
+              </div>
+              <div id="overview-integrity-card" class="integrity-body"></div>
+              <details class="metrics-drawer">
+                <summary>Live <code>/metrics</code> preview</summary>
+                <pre id="overview-metrics-preview" class="code-box">Connect to the live proxy to preview Prometheus metrics.</pre>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= INDEX DRIFT DIFFS ================= -->
+        <section id="tab-drift" class="tab-panel">
+          <div class="kpi-grid-5" id="drift-kpi-grid"></div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Before vs. After Repair</h2>
+                <p class="panel-sub" id="post-repair-status">—</p>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Drift Category</th>
+                    <th class="num">Pre-Repair</th>
+                    <th class="num">Post-Repair</th>
+                    <th class="num">Resolved</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="drift-compare-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Pre-Repair Drift Diffs</h2>
+                <p class="panel-sub">Manifest SHA-256 digests reconciled against ChromaDB chunks</p>
+              </div>
+              <div class="pill-group" id="drift-filters">
+                <button class="pill active" data-drift="all" type="button">All</button>
+                <button class="pill" data-drift="stale" type="button">Stale</button>
+                <button class="pill" data-drift="orphaned" type="button">Orphaned</button>
+                <button class="pill" data-drift="duplicate" type="button">Duplicate</button>
+                <button class="pill" data-drift="missing" type="button">Missing</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Source ID</th>
+                    <th>Chunk ID</th>
+                    <th>Manifest SHA-256</th>
+                    <th>Index SHA-256</th>
+                    <th>Reason</th>
+                  </tr>
+                </thead>
+                <tbody id="drift-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Repair Actions Executed</h2></div>
+            <ul id="repair-actions-list" class="action-list"></ul>
+          </div>
+        </section>
+
+        <!-- ================= BLOCKED CALLS & TRACES ================= -->
+        <section id="tab-traces" class="tab-panel">
+          <div class="panel">
+            <div class="toolbar">
+              <div class="pill-group" id="decision-pills">
+                <button class="pill active" data-dec="all" type="button">All</button>
+                <button class="pill" data-dec="allow" type="button">Allow</button>
+                <button class="pill" data-dec="quarantine" type="button">Quarantine</button>
+                <button class="pill" data-dec="require_approval" type="button">Approval</button>
+                <button class="pill" data-dec="deny" type="button">Deny</button>
+              </div>
+              <div class="toolbar-right">
+                <select id="trace-source" aria-label="Trace source">
+                  <option value="benchmark">Benchmark Report</option>
+                  <option value="live">Live SQLite Events</option>
+                </select>
+                <select id="filter-boundary" aria-label="Boundary filter">
+                  <option value="all">All Boundaries</option>
+                  <option value="retrieval">Retrieval</option>
+                  <option value="mcp_output">MCP Output</option>
+                  <option value="tool_call">Tool Call</option>
+                  <option value="approval">Approval</option>
+                  <option value="index_audit">Index Audit</option>
+                </select>
+                <input id="trace-search" class="search-box" type="search" placeholder="Search target, run_id, reason…" />
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Decision</th>
+                    <th>Boundary</th>
+                    <th>Target</th>
+                    <th>Run ID</th>
+                    <th>Reasons</th>
+                    <th class="num">Risk</th>
+                    <th class="num">Latency</th>
+                    <th class="num">Cost</th>
+                  </tr>
+                </thead>
+                <tbody id="traces-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="trace-detail-card" class="panel hidden">
+            <div class="panel-head">
+              <h2 id="detail-title">Event Detail</h2>
+              <button id="close-detail-btn" class="btn btn-outline btn-sm btn-pill" type="button">Close</button>
+            </div>
+            <div id="detail-content"></div>
+          </div>
+        </section>
+
+        <!-- ================= APPROVAL QUEUE ================= -->
+        <section id="tab-approvals" class="tab-panel">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Approval Queue</h2>
+                <p class="panel-sub">Persistent SQLite state via <code>GET /v1/approvals</code> &amp; <code>POST /v1/approvals/{id}/decide</code></p>
+              </div>
+              <div class="pill-group" id="approval-filters">
+                <button class="pill active" data-apr-status="all" type="button">All</button>
+                <button class="pill" data-apr-status="pending" type="button">Pending</button>
+                <button class="pill" data-apr-status="approved" type="button">Approved</button>
+                <button class="pill" data-apr-status="rejected" type="button">Rejected</button>
+              </div>
+            </div>
+            <div class="toolbar">
+              <div class="toolbar-right" style="flex:1">
+                <input id="reviewer-name" type="text" value="operator" placeholder="Reviewer name" style="max-width:180px" />
+                <input id="reviewer-note" class="search-box" type="text" placeholder="Optional reviewer note recorded with decision…" />
+              </div>
+              <button id="reload-approvals-btn" class="btn btn-outline btn-pill" type="button">Reload Queue</button>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Approval ID</th>
+                    <th>Tool</th>
+                    <th>Run ID</th>
+                    <th>Redacted Args</th>
+                    <th>Reasons</th>
+                    <th>Reviewer / Note</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="approvals-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= AUDIT INTEGRITY & METRICS ================= -->
+        <section id="tab-integrity" class="tab-panel">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>SHA-256 Hash-Chain Verification</h2>
+                  <p class="panel-sub">Live check via <code>GET /api/audit-log/verify</code></p>
+                </div>
+                <button id="verify-log-btn" class="btn btn-solid btn-pill" type="button">Verify Log</button>
+              </div>
+              <div id="integrity-detail-body" class="integrity-body"></div>
+              <div class="sub-label">Redacted Trace Preview</div>
+              <pre id="redacted-trace-preview" class="code-box">—</pre>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Prometheus Metrics</h2>
+                  <p class="panel-sub">Scraped from <code>GET /metrics</code></p>
+                </div>
+                <div class="btn-row">
+                  <button id="copy-metrics-btn" class="btn btn-outline btn-sm btn-pill" type="button">Copy</button>
+                  <button id="reload-metrics-btn" class="btn btn-outline btn-sm btn-pill" type="button">Reload</button>
+                </div>
+              </div>
+              <pre id="metrics-terminal" class="code-box code-tall">Start the live proxy to inspect Prometheus exposition output.</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= LIVE SANDBOX ================= -->
+        <section id="tab-sandbox" class="tab-panel">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Content &amp; Taint Scanner</h2>
+                  <p class="panel-sub">Calls <code>POST /api/scan</code> (NFKC + depth-2 decode)</p>
+                </div>
+                <div class="pill-group">
+                  <button class="pill" data-scan-preset="clean" type="button">Clean</button>
+                  <button class="pill" data-scan-preset="html" type="button">HTML Comment</button>
+                  <button class="pill" data-scan-preset="base64" type="button">Base64</button>
+                  <button class="pill" data-scan-preset="zw" type="button">Zero-Width</button>
+                  <button class="pill" data-scan-preset="nfkc" type="button">NFKC</button>
+                </div>
+              </div>
+              <form id="scan-form" class="stack-form">
+                <div class="form-grid-2">
+                  <label>Source ID
+                    <input id="scan-source-id" type="text" value="sandbox_doc.md" />
+                  </label>
+                  <label>Trust Tier
+                    <select id="scan-trust-tier">
+                      <option value="trusted">trusted</option>
+                      <option value="external" selected>external</option>
+                      <option value="untrusted">untrusted</option>
+                    </select>
+                  </label>
+                </div>
+                <label>Chunk / MCP Output Text
+                  <textarea id="scan-text" rows="5" placeholder="Paste text to test against the taint scanner…"></textarea>
+                </label>
+                <div class="btn-row">
+                  <button class="btn btn-solid btn-pill" type="submit">Scan Content</button>
+                </div>
+              </form>
+              <div id="scan-verdict" class="verdict-card hidden"></div>
+              <details class="raw-details">
+                <summary>Raw JSON response</summary>
+                <pre id="scan-output" class="code-box">Run a scan to inspect the full JSON response.</pre>
+              </details>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Tool Policy &amp; Circuit Breaker</h2>
+                  <p class="panel-sub">Calls <code>POST /api/proxy/tool-call</code> pre-dispatch</p>
+                </div>
+                <div class="pill-group">
+                  <button class="pill" data-tool-preset="search" type="button">search_docs</button>
+                  <button class="pill" data-tool-preset="email" type="button">send_email</button>
+                  <button class="pill" data-tool-preset="shell" type="button">exec_shell</button>
+                </div>
+              </div>
+              <form id="tool-form" class="stack-form">
+                <div class="form-grid-3">
+                  <label>Run ID
+                    <input id="tool-run-id" type="text" value="sandbox-run-1" />
+                  </label>
+                  <label>Tool Name
+                    <input id="tool-name" type="text" value="search_docs" />
+                  </label>
+                  <label>Est. Cost ($)
+                    <input id="tool-cost" type="number" step="0.001" value="0.01" />
+                  </label>
+                </div>
+                <label>Arguments (JSON)
+                  <textarea id="tool-args" rows="4">{"query": "retention policy", "top_k": 3}</textarea>
+                </label>
+                <div class="btn-row">
+                  <button class="btn btn-solid btn-pill" type="submit">Evaluate Pre-Dispatch</button>
+                  <button id="reset-run-btn" class="btn btn-outline btn-pill" type="button">Reset Run State</button>
+                </div>
+              </form>
+              <div id="tool-verdict" class="verdict-card hidden"></div>
+              <details class="raw-details">
+                <summary>Raw JSON response</summary>
+                <pre id="tool-output" class="code-box">Submit a tool call to inspect the full JSON response.</pre>
+              </details>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="chart-tooltip" class="chart-tooltip hidden" role="tooltip"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

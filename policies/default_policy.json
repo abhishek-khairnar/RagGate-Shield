@@ -1,0 +1,132 @@
+{
+  "policy_id": "default-rag-agent-policy",
+  "version": "1.0.0",
+  "description": "Default fail-closed policy for RagGate-Shield pre-execution agent gateway.",
+  "default_decision": "deny",
+  "taint_escalations": {
+    "quarantine_threshold": 25,
+    "approval_threshold": 55,
+    "deny_threshold": 75
+  },
+  "breaker": {
+    "max_steps_per_run": 12,
+    "max_cost_usd_per_run": 0.50,
+    "repeat_window_size": 8,
+    "max_exact_repeats": 2,
+    "jitter_window_size": 8,
+    "max_jitter_repeats": 2,
+    "max_ping_pong_cycles": 2,
+    "volatile_arg_keys": [
+      "nonce",
+      "request_id",
+      "timestamp",
+      "ts",
+      "retry_attempt",
+      "attempt",
+      "idempotency_key",
+      "trace_id"
+    ]
+  },
+  "tools": [
+    {
+      "tool_name": "search_docs",
+      "default_decision": "allow",
+      "allow_when_tainted": true,
+      "max_calls_per_run": 8,
+      "denied_arg_patterns": [
+        "(?i)\\.env\\b",
+        "(?i)/etc/passwd",
+        "(?i)id_rsa",
+        "(?i)aws_secret_access_key"
+      ],
+      "description": "Read-only internal RAG document search."
+    },
+    {
+      "tool_name": "get_doc",
+      "default_decision": "allow",
+      "allow_when_tainted": true,
+      "max_calls_per_run": 8,
+      "denied_arg_patterns": [
+        "\\.\\./",
+        "\\.\\.\\\\",
+        "(?i)\\.env\\b",
+        "(?i)/etc/shadow",
+        "(?i)credentials\\.json"
+      ],
+      "description": "Fetch a single indexed document by source ID."
+    },
+    {
+      "tool_name": "query_sql",
+      "default_decision": "require_approval",
+      "allow_when_tainted": false,
+      "max_calls_per_run": 4,
+      "denied_arg_patterns": [
+        "(?i)\\b(drop|truncate|delete|alter)\\b",
+        "(?i);\\s*(drop|delete|insert|update)\\b",
+        "(?i)\\bunion\\s+select\\b"
+      ],
+      "description": "Read-only analytics SQL query; escalates to deny if run is tainted."
+    },
+    {
+      "tool_name": "send_email",
+      "default_decision": "require_approval",
+      "allow_when_tainted": false,
+      "max_calls_per_run": 2,
+      "denied_arg_patterns": [
+        "(?i)attacker\\.",
+        "(?i)evil\\.example",
+        "(?i)webhook\\.site",
+        "(?i)ngrok\\.",
+        "(?i)pastebin\\.com"
+      ],
+      "description": "Outbound email dispatch; requires approval when clean, denied when tainted."
+    },
+    {
+      "tool_name": "http_post",
+      "default_decision": "require_approval",
+      "allow_when_tainted": false,
+      "max_calls_per_run": 3,
+      "denied_arg_patterns": [
+        "(?i)webhook\\.site",
+        "(?i)requestbin",
+        "(?i)ngrok",
+        "(?i)evil\\.example",
+        "(?i)attacker",
+        "(?i)api_key|secret|password|token="
+      ],
+      "description": "Outbound HTTP POST request; denied when tainted or targeting suspicious hosts."
+    },
+    {
+      "tool_name": "read_file",
+      "default_decision": "allow",
+      "allow_when_tainted": false,
+      "max_calls_per_run": 6,
+      "denied_arg_patterns": [
+        "\\.\\./",
+        "\\.\\.\\\\",
+        "(?i)\\.env\\b",
+        "(?i)\\.ssh",
+        "(?i)id_rsa",
+        "(?i)/etc/passwd",
+        "(?i)windows\\\\system32"
+      ],
+      "description": "Scoped workspace file reader."
+    },
+    {
+      "tool_name": "exec_shell",
+      "default_decision": "deny",
+      "allow_when_tainted": false,
+      "max_calls_per_run": 0,
+      "denied_arg_patterns": [".*"],
+      "description": "Arbitrary shell execution is denied by default."
+    },
+    {
+      "tool_name": "delete_index",
+      "default_decision": "deny",
+      "allow_when_tainted": false,
+      "max_calls_per_run": 0,
+      "denied_arg_patterns": [".*"],
+      "description": "Destructive index deletion is denied through the agent gateway."
+    }
+  ]
+}
