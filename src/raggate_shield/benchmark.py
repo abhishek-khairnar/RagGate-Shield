@@ -22,17 +22,17 @@ from .gateway import RagGateGateway, create_app, load_policy
 from .manifest import build_chunks_for_entry, build_manifest_from_dir
 from .manifest_store import SQLiteManifestStore, diff_manifests
 from .models import (
+    DECISION_RANK,
     BenchmarkReport,
     BenchmarkScenarioResult,
     BreakerConfig,
     ContextChunkInput,
-    DECISION_RANK,
     Decision,
     DocumentChunk,
     LatencyStats,
     ToolCallRequest,
 )
-from .storage import AuditStorage, verify_jsonl_chain
+from .storage import AuditStorage
 
 
 def _repo_root() -> Path:
